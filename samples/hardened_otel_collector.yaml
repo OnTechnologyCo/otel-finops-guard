@@ -1,0 +1,40 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+      http:
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 1024
+    spike_limit_mib: 256
+  metricstransform:
+    transforms:
+      - include: http_server_duration
+        action: update
+        operations:
+          - action: delete_label
+            label: user_id
+  tail_sampling:
+    decision_wait: 10s
+  batch:
+    send_batch_size: 8192
+    timeout: 5s
+
+exporters:
+  otlphttp:
+    endpoint: https://otlp.grafana-cloud.example/otlp
+    headers:
+      Authorization: ${env:OTLP_AUTH_HEADER}
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, metricstransform, batch]
+      exporters: [otlphttp]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling, batch]
+      exporters: [otlphttp]

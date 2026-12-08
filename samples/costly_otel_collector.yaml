@@ -1,0 +1,35 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+
+processors:
+  attributes:
+    actions:
+      - key: user_id
+        action: insert
+        value: dynamic
+      - key: request_id
+        action: upsert
+        value: uuid
+
+exporters:
+  debug:
+    verbosity: detailed
+  otlp:
+    endpoint: http://metrics.prod.example:4317
+    tls:
+      insecure: true
+    headers:
+      api-key: sk_live_plaintext_secret_token_987654
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [attributes]
+      exporters: [debug, otlp]
+    traces:
+      receivers: [otlp]
+      processors: [attributes]
+      exporters: [otlp]
